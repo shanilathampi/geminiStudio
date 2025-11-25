@@ -1,0 +1,522 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Gemini Creative Studio</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
+        body { font-family: 'Inter', sans-serif; }
+        
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar { width: 8px; height: 8px; }
+        ::-webkit-scrollbar-track { background: #0f172a; }
+        ::-webkit-scrollbar-thumb { background: #334155; border-radius: 4px; }
+        ::-webkit-scrollbar-thumb:hover { background: #475569; }
+
+        .typing-dot {
+            animation: typing 1.4s infinite ease-in-out both;
+        }
+        .typing-dot:nth-child(1) { animation-delay: -0.32s; }
+        .typing-dot:nth-child(2) { animation-delay: -0.16s; }
+        
+        @keyframes typing {
+            0%, 80%, 100% { transform: scale(0); }
+            40% { transform: scale(1); }
+        }
+
+        .fade-in { animation: fadeIn 0.3s ease-in; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+    </style>
+</head>
+<body class="bg-slate-950 text-slate-100 h-screen flex flex-col overflow-hidden selection:bg-blue-500/30">
+
+    <!-- Navigation -->
+    <nav class="flex items-center justify-between px-4 py-4 md:px-6 bg-slate-900 border-b border-slate-800 shrink-0 z-20">
+        <div class="flex items-center gap-2">
+            <div class="w-8 h-8 bg-gradient-to-br from-blue-500 to-purple-600 rounded-lg flex items-center justify-center shadow-lg shadow-blue-500/20">
+                <i data-lucide="sparkles" class="w-5 h-5 text-white"></i>
+            </div>
+            <h1 class="text-xl font-bold bg-clip-text text-transparent bg-gradient-to-r from-blue-400 to-purple-400 hidden sm:block">
+                Gemini Studio
+            </h1>
+        </div>
+        
+        <div class="flex bg-slate-800 rounded-lg p-1 gap-1">
+            <button onclick="switchTab('chat')" id="btn-chat" class="nav-btn active flex items-center gap-2 px-3 py-2 rounded-md text-sm font-medium transition-all bg-slate-700 text-white shadow-sm">
+                <i data-lucide="message-square" class="w-4 h-4"></i>
+                <span class="hidden sm:inline">Chat</span>
+            </button>
+            <button onclick="switchTab('vision')" id="btn-vision" class="nav-btn flex items-center gap-2 px-3 py-2 rounded-md text-sm font-medium transition-all text-slate-400 hover:text-white hover:bg-slate-750">
+                <i data-lucide="image" class="w-4 h-4"></i>
+                <span class="hidden sm:inline">Vision</span>
+            </button>
+            <button onclick="switchTab('image')" id="btn-image" class="nav-btn flex items-center gap-2 px-3 py-2 rounded-md text-sm font-medium transition-all text-slate-400 hover:text-white hover:bg-slate-750">
+                <i data-lucide="wand-2" class="w-4 h-4"></i>
+                <span class="hidden sm:inline">Imagine</span>
+            </button>
+        </div>
+
+        <button onclick="toggleSettings()" class="p-2 rounded-full hover:bg-slate-800 text-slate-400 transition-colors">
+            <i data-lucide="settings" class="w-5 h-5"></i>
+        </button>
+    </nav>
+
+    <!-- Main Content Area -->
+    <main class="flex-1 relative overflow-hidden">
+        
+        <!-- Tab: Chat -->
+        <div id="tab-chat" class="section active h-full flex flex-col max-w-4xl mx-auto">
+            <div id="chat-messages" class="flex-1 overflow-y-auto p-4 space-y-6 scroll-smooth">
+                <!-- Initial Welcome Message -->
+                <div class="flex justify-start fade-in">
+                    <div class="bg-slate-800 text-slate-200 rounded-2xl rounded-tl-sm border border-slate-700 px-5 py-4 max-w-[85%] leading-relaxed shadow-sm">
+                        Hello! I'm Gemini. How can I help you today?
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Typing Indicator (Hidden by default) -->
+            <div id="chat-loading" class="hidden px-4 pb-4">
+                <div class="bg-slate-800 rounded-2xl rounded-tl-sm px-4 py-3 border border-slate-700 inline-flex items-center gap-1 w-fit">
+                    <div class="w-2 h-2 bg-blue-400 rounded-full typing-dot"></div>
+                    <div class="w-2 h-2 bg-blue-400 rounded-full typing-dot"></div>
+                    <div class="w-2 h-2 bg-blue-400 rounded-full typing-dot"></div>
+                </div>
+            </div>
+
+            <div class="p-4 border-t border-slate-800 bg-slate-900/50 backdrop-blur-sm">
+                <div class="relative flex gap-2">
+                    <input type="text" id="chat-input" placeholder="Type a message..." 
+                        class="w-full bg-slate-800 border border-slate-700 rounded-xl pl-4 pr-12 py-4 text-slate-200 focus:outline-none focus:ring-2 focus:ring-blue-500/50 focus:border-blue-500 transition-all placeholder:text-slate-500"
+                        onkeydown="if(event.key === 'Enter') handleChatSend()">
+                    <button onclick="handleChatSend()" id="chat-send-btn" class="absolute right-2 top-2 bottom-2 p-2 bg-blue-600 hover:bg-blue-500 text-white rounded-lg transition-colors disabled:opacity-50 disabled:cursor-not-allowed">
+                        <i data-lucide="send" class="w-5 h-5"></i>
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Tab: Vision -->
+        <div id="tab-vision" class="section hidden h-full flex flex-col items-center p-6 overflow-y-auto">
+            <div class="w-full max-w-2xl space-y-6">
+                <!-- Upload Area -->
+                <div id="vision-upload-area" onclick="document.getElementById('vision-file').click()" 
+                    class="w-full h-64 border-2 border-dashed border-slate-700 hover:border-blue-500 hover:bg-slate-800/50 rounded-2xl flex flex-col items-center justify-center cursor-pointer transition-all overflow-hidden relative group bg-slate-900/50">
+                    
+                    <img id="vision-preview" class="hidden w-full h-full object-contain p-2 z-10">
+                    
+                    <div id="vision-placeholder" class="text-center text-slate-400 group-hover:text-slate-300 transition-colors">
+                        <div class="w-16 h-16 bg-slate-800 rounded-full flex items-center justify-center mx-auto mb-4 border border-slate-700">
+                            <i data-lucide="image" class="w-8 h-8 opacity-50"></i>
+                        </div>
+                        <p class="font-medium">Click to upload image</p>
+                        <p class="text-sm text-slate-500 mt-2">JPG, PNG up to 5MB</p>
+                    </div>
+                    
+                    <input type="file" id="vision-file" accept="image/*" class="hidden" onchange="handleVisionFile(this)">
+                </div>
+
+                <!-- Input -->
+                <div class="relative">
+                    <textarea id="vision-prompt" placeholder="Ask something about this image..." 
+                        class="w-full bg-slate-800 border border-slate-700 rounded-xl p-4 pr-14 text-slate-200 focus:outline-none focus:ring-2 focus:ring-blue-500/50 focus:border-blue-500 transition-all min-h-[100px] resize-none"></textarea>
+                    <button onclick="handleVisionAnalyze()" id="vision-btn" disabled 
+                        class="absolute bottom-4 right-4 p-2 bg-blue-600 hover:bg-blue-500 text-white rounded-lg transition-colors disabled:opacity-50 disabled:bg-slate-700 disabled:text-slate-500">
+                        <i data-lucide="send" class="w-5 h-5"></i>
+                    </button>
+                </div>
+
+                <!-- Loading State -->
+                <div id="vision-loading" class="hidden text-center py-4">
+                     <i data-lucide="loader-2" class="w-6 h-6 animate-spin text-blue-500 mx-auto"></i>
+                     <p class="text-slate-400 text-sm mt-2">Analyzing image...</p>
+                </div>
+
+                <!-- Result -->
+                <div id="vision-result" class="hidden bg-slate-800 rounded-xl p-6 border border-slate-700 fade-in">
+                    <h3 class="text-xs font-bold text-blue-400 uppercase tracking-widest mb-3">Analysis</h3>
+                    <p id="vision-result-text" class="text-slate-200 leading-relaxed whitespace-pre-wrap"></p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Tab: Image -->
+        <div id="tab-image" class="section hidden h-full flex flex-col items-center justify-center p-6 overflow-y-auto">
+            <div class="w-full max-w-3xl flex flex-col items-center gap-8">
+                
+                <div class="text-center space-y-2">
+                    <h2 class="text-3xl font-bold text-white tracking-tight">Imagine anything</h2>
+                    <p class="text-slate-400">Powered by Imagen 4.0</p>
+                </div>
+
+                <!-- Input -->
+                <div class="w-full relative group">
+                    <div class="absolute -inset-1 bg-gradient-to-r from-blue-600 to-purple-600 rounded-2xl blur opacity-25 group-focus-within:opacity-75 transition duration-1000"></div>
+                    <div class="relative flex bg-slate-900 rounded-xl overflow-hidden shadow-2xl border border-slate-800">
+                        <input type="text" id="image-prompt" placeholder="A futuristic city on Mars at sunset, synthwave style..." 
+                            class="w-full bg-transparent text-white p-6 outline-none placeholder:text-slate-500 text-lg"
+                            onkeydown="if(event.key === 'Enter') handleImageGenerate()">
+                        <button onclick="handleImageGenerate()" id="image-btn" 
+                            class="bg-slate-800 hover:bg-slate-700 text-white px-8 font-medium transition-colors border-l border-slate-800 disabled:opacity-50 flex items-center gap-2 whitespace-nowrap">
+                            <i data-lucide="wand-2" class="w-5 h-5"></i> Generate
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Display Area -->
+                <div id="image-display-area" class="w-full flex items-center justify-center min-h-[400px]">
+                    <!-- Empty State -->
+                    <div id="image-empty" class="text-center text-slate-500">
+                        <div class="w-20 h-20 bg-slate-800/50 rounded-2xl flex items-center justify-center mx-auto mb-4 border border-slate-800">
+                            <i data-lucide="image" class="w-10 h-10 opacity-20"></i>
+                        </div>
+                        <p>Your imagination will appear here</p>
+                    </div>
+
+                    <!-- Loading State -->
+                    <div id="image-loading" class="hidden text-center space-y-4">
+                        <div class="relative w-24 h-24 mx-auto">
+                            <div class="absolute inset-0 border-4 border-blue-500/30 rounded-full animate-pulse"></div>
+                            <div class="absolute inset-0 border-t-4 border-blue-500 rounded-full animate-spin"></div>
+                        </div>
+                        <p class="text-slate-400 animate-pulse">Dreaming up your image...</p>
+                    </div>
+
+                    <!-- Result -->
+                    <div id="image-result" class="hidden relative group rounded-xl overflow-hidden shadow-2xl border border-slate-800 max-h-[500px] w-full bg-black">
+                        <img id="generated-img" class="w-full h-full object-contain mx-auto">
+                        <div class="absolute inset-0 bg-black/60 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center gap-4">
+                            <a id="image-download-link" download="gemini-art.png" class="bg-white text-black px-6 py-2 rounded-full font-bold hover:bg-blue-50 transition-colors flex items-center gap-2 cursor-pointer">
+                                <i data-lucide="download" class="w-4 h-4"></i> Download
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+    </main>
+
+    <!-- Settings Overlay -->
+    <div id="settings-overlay" class="hidden fixed inset-0 bg-black/50 backdrop-blur-sm z-50 flex items-start justify-center pt-20 fade-in">
+        <div class="bg-slate-900 border border-slate-800 rounded-2xl w-full max-w-md p-6 shadow-2xl relative">
+            <button onclick="toggleSettings()" class="absolute top-4 right-4 text-slate-400 hover:text-white">
+                <i data-lucide="x" class="w-5 h-5"></i>
+            </button>
+            <h2 class="text-xl font-bold text-white mb-6 flex items-center gap-2">
+                <i data-lucide="settings" class="w-5 h-5 text-blue-500"></i> Settings
+            </h2>
+            
+            <div class="space-y-4">
+                <div>
+                    <label class="block text-sm font-medium text-slate-400 mb-2">Google Gemini API Key</label>
+                    <input type="password" id="api-key-input" placeholder="Paste your API key here..." 
+                        class="w-full bg-slate-800 border border-slate-700 rounded-lg px-4 py-3 text-slate-200 focus:outline-none focus:border-blue-500 transition-colors">
+                    <p class="text-xs text-slate-500 mt-2">
+                        Get a key at <a href="https://aistudio.google.com/" target="_blank" class="text-blue-400 hover:underline">aistudio.google.com</a>.
+                    </p>
+                </div>
+                <button onclick="saveSettings()" class="w-full bg-blue-600 hover:bg-blue-500 text-white font-medium py-2.5 rounded-lg transition-colors">
+                    Save API Key
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast Container -->
+    <div id="toast-container" class="fixed bottom-6 right-6 flex flex-col gap-2 z-50 pointer-events-none"></div>
+
+    <script>
+        // --- State ---
+        const defaultApiKey = ""; // Injected by environment
+        let apiKey = defaultApiKey;
+        let activeTab = 'chat';
+        let currentVisionImage = null; // base64
+        let currentVisionMime = null;
+
+        // --- Init ---
+        document.addEventListener('DOMContentLoaded', () => {
+            lucide.createIcons();
+            
+            // Check for saved key if default is empty
+            const savedKey = localStorage.getItem('gemini_api_key');
+            if (savedKey) {
+                apiKey = savedKey;
+                document.getElementById('api-key-input').value = savedKey;
+            } else if (defaultApiKey) {
+                apiKey = defaultApiKey;
+            }
+        });
+
+        // --- Navigation ---
+        function switchTab(tab) {
+            activeTab = tab;
+            
+            // Update buttons
+            document.querySelectorAll('.nav-btn').forEach(btn => {
+                btn.classList.remove('active', 'bg-slate-700', 'text-white', 'shadow-sm');
+                btn.classList.add('text-slate-400', 'hover:text-white');
+            });
+            const activeBtn = document.getElementById(`btn-${tab}`);
+            activeBtn.classList.remove('text-slate-400', 'hover:text-white');
+            activeBtn.classList.add('active', 'bg-slate-700', 'text-white', 'shadow-sm');
+
+            // Show section
+            document.querySelectorAll('.section').forEach(el => el.classList.add('hidden'));
+            document.getElementById(`tab-${tab}`).classList.remove('hidden');
+        }
+
+        function toggleSettings() {
+            const overlay = document.getElementById('settings-overlay');
+            overlay.classList.toggle('hidden');
+        }
+
+        function saveSettings() {
+            const input = document.getElementById('api-key-input');
+            const newKey = input.value.trim();
+            if (newKey) {
+                apiKey = newKey;
+                localStorage.setItem('gemini_api_key', newKey);
+                showToast('API Key saved successfully', 'success');
+                toggleSettings();
+            } else {
+                showToast('Please enter a valid API Key', 'error');
+            }
+        }
+
+        // --- Chat Logic ---
+        async function handleChatSend() {
+            const inputEl = document.getElementById('chat-input');
+            const message = inputEl.value.trim();
+            if (!message) return;
+
+            // UI Updates
+            inputEl.value = '';
+            appendMessage('user', message);
+            document.getElementById('chat-loading').classList.remove('hidden');
+            scrollToBottom();
+
+            try {
+                const response = await apiGenerateText(message);
+                document.getElementById('chat-loading').classList.add('hidden');
+                appendMessage('model', response);
+            } catch (error) {
+                document.getElementById('chat-loading').classList.add('hidden');
+                appendMessage('error', "Sorry, I encountered an error. Please check your API key.");
+                console.error(error);
+            }
+            scrollToBottom();
+        }
+
+        function appendMessage(role, text) {
+            const container = document.getElementById('chat-messages');
+            const div = document.createElement('div');
+            div.className = `flex fade-in ${role === 'user' ? 'justify-end' : 'justify-start'}`;
+            
+            let bubbleClass = role === 'user' 
+                ? 'bg-blue-600 text-white rounded-tr-sm' 
+                : role === 'error'
+                    ? 'bg-red-900/50 border border-red-700 text-red-200 rounded-tl-sm'
+                    : 'bg-slate-800 text-slate-200 rounded-tl-sm border border-slate-700';
+
+            div.innerHTML = `
+                <div class="${bubbleClass} max-w-[85%] rounded-2xl px-5 py-4 leading-relaxed whitespace-pre-wrap shadow-sm">${text}</div>
+            `;
+            container.appendChild(div);
+        }
+
+        function scrollToBottom() {
+            const container = document.getElementById('chat-messages');
+            container.scrollTop = container.scrollHeight;
+        }
+
+        // --- Vision Logic ---
+        function handleVisionFile(input) {
+            const file = input.files[0];
+            if (!file) return;
+
+            if (file.size > 5 * 1024 * 1024) {
+                showToast('Image too large (Max 5MB)', 'error');
+                return;
+            }
+
+            const reader = new FileReader();
+            reader.onload = (e) => {
+                const result = e.target.result;
+                currentVisionMime = file.type;
+                currentVisionImage = result.split(',')[1]; // strip base64 prefix
+                
+                // Update UI
+                document.getElementById('vision-preview').src = result;
+                document.getElementById('vision-preview').classList.remove('hidden');
+                document.getElementById('vision-placeholder').classList.add('hidden');
+                document.getElementById('vision-btn').disabled = false;
+                
+                // Clear previous results
+                document.getElementById('vision-result').classList.add('hidden');
+            };
+            reader.readAsDataURL(file);
+        }
+
+        async function handleVisionAnalyze() {
+            const prompt = document.getElementById('vision-prompt').value.trim();
+            if (!prompt || !currentVisionImage) return;
+
+            const btn = document.getElementById('vision-btn');
+            const loading = document.getElementById('vision-loading');
+            const resultArea = document.getElementById('vision-result');
+            
+            btn.disabled = true;
+            loading.classList.remove('hidden');
+            resultArea.classList.add('hidden');
+
+            try {
+                const text = await apiGenerateVision(prompt, currentVisionImage, currentVisionMime);
+                document.getElementById('vision-result-text').innerText = text;
+                resultArea.classList.remove('hidden');
+            } catch (error) {
+                showToast(error.message, 'error');
+            } finally {
+                loading.classList.add('hidden');
+                btn.disabled = false;
+            }
+        }
+
+        // --- Image Gen Logic ---
+        async function handleImageGenerate() {
+            const prompt = document.getElementById('image-prompt').value.trim();
+            if (!prompt) return;
+
+            const btn = document.getElementById('image-btn');
+            const emptyState = document.getElementById('image-empty');
+            const loadingState = document.getElementById('image-loading');
+            const resultState = document.getElementById('image-result');
+
+            btn.disabled = true;
+            btn.innerHTML = `<i data-lucide="loader-2" class="w-5 h-5 animate-spin"></i> Generating...`;
+            lucide.createIcons();
+
+            emptyState.classList.add('hidden');
+            resultState.classList.add('hidden');
+            loadingState.classList.remove('hidden');
+
+            try {
+                const base64Url = await apiGenerateImage(prompt);
+                
+                document.getElementById('generated-img').src = base64Url;
+                document.getElementById('image-download-link').href = base64Url;
+                
+                loadingState.classList.add('hidden');
+                resultState.classList.remove('hidden');
+            } catch (error) {
+                showToast(error.message, 'error');
+                loadingState.classList.add('hidden');
+                emptyState.classList.remove('hidden');
+            } finally {
+                btn.disabled = false;
+                btn.innerHTML = `<i data-lucide="wand-2" class="w-5 h-5"></i> Generate`;
+                lucide.createIcons();
+            }
+        }
+
+        // --- API Helpers ---
+        // Retry logic for 429/503 errors
+        async function fetchWithRetry(url, options, retries = 3) {
+            const delays = [1000, 2000, 4000];
+            for (let i = 0; i < retries; i++) {
+                try {
+                    const response = await fetch(url, options);
+                    if (response.status === 429 || response.status >= 500) {
+                        throw new Error(`HTTP ${response.status}`);
+                    }
+                    if (!response.ok) {
+                        const err = await response.json();
+                        throw new Error(err.error?.message || 'API Error');
+                    }
+                    return response;
+                } catch (e) {
+                    if (i === retries - 1) throw e;
+                    await new Promise(r => setTimeout(r, delays[i]));
+                }
+            }
+        }
+
+        async function apiGenerateText(prompt) {
+            if (!apiKey) throw new Error("API Key missing");
+            const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-09-2025:generateContent?key=${apiKey}`;
+            const response = await fetchWithRetry(url, {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({ contents: [{ parts: [{ text: prompt }] }] })
+            });
+            const data = await response.json();
+            return data.candidates?.[0]?.content?.parts?.[0]?.text || "No response.";
+        }
+
+        async function apiGenerateVision(prompt, b64, mime) {
+            if (!apiKey) throw new Error("API Key missing");
+            const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-09-2025:generateContent?key=${apiKey}`;
+            const response = await fetchWithRetry(url, {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({ 
+                    contents: [{ 
+                        role: "user",
+                        parts: [
+                            { text: prompt },
+                            { inlineData: { mimeType: mime, data: b64 } }
+                        ] 
+                    }] 
+                })
+            });
+            const data = await response.json();
+            return data.candidates?.[0]?.content?.parts?.[0]?.text || "No analysis.";
+        }
+
+        async function apiGenerateImage(prompt) {
+            if (!apiKey) throw new Error("API Key missing");
+            const url = `https://generativelanguage.googleapis.com/v1beta/models/imagen-4.0-generate-001:predict?key=${apiKey}`;
+            const response = await fetchWithRetry(url, {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({ 
+                    instances: [{ prompt: prompt }],
+                    parameters: { sampleCount: 1 }
+                })
+            });
+            const data = await response.json();
+            const b64 = data.predictions?.[0]?.bytesBase64Encoded;
+            if (!b64) throw new Error("Generation failed");
+            return `data:image/png;base64,${b64}`;
+        }
+
+        // --- Toast Notifications ---
+        function showToast(message, type = 'success') {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+            
+            const colorClass = type === 'error' ? 'bg-red-900/90 border-red-700' : 'bg-emerald-900/90 border-emerald-700';
+            const iconName = type === 'error' ? 'alert-circle' : 'check';
+            
+            toast.className = `flex items-center gap-3 px-4 py-3 rounded-lg shadow-lg border text-white pointer-events-auto max-w-sm fade-in ${colorClass}`;
+            toast.innerHTML = `
+                <i data-lucide="${iconName}" class="w-5 h-5 shrink-0"></i>
+                <p class="text-sm">${message}</p>
+            `;
+            
+            container.appendChild(toast);
+            lucide.createIcons();
+            
+            setTimeout(() => {
+                toast.style.opacity = '0';
+                toast.style.transform = 'translateY(10px)';
+                toast.style.transition = 'all 0.3s ease';
+                setTimeout(() => toast.remove(), 300);
+            }, 4000);
+        }
+    </script>
+</body>
+</html>
